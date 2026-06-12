@@ -44,4 +44,4 @@ This project provides a simple way to collect products worth buying later, track
 
 ---
 
-Built with ❤️ by **Insight
+Built with ❤️ by **InsightKIT**
