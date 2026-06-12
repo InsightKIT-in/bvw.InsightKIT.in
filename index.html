@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>BuyLater</title>
+  <link rel="icon" type="image/png" href="./favicon-light.png" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/png" href="./favicon-dark.png" media="(prefers-color-scheme: dark)">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --purple: #5b4fcf;
+      --purple-light: #f0eeff;
+      --purple-dark: #4338a8;
+      --text: #1a1a1a;
+      --muted: #888;
+      --border: #e5e5e5;
+      --bg: #f5f5f7;
+      --white: #fff;
+      --red: #ef4444;
+      --green: #22c55e;
+      --hh: 60px;
+    }
+
+    html { -webkit-text-size-adjust: 100%; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button { cursor: pointer; font-family: inherit; }
+    input, select { font-family: inherit; }
+
+    /* ── STICKY HEADER ── */
+    .hdr {
+      position: fixed; top: 0; left: 0; right: 0;
+      height: var(--hh);
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center;
+      z-index: 500;
+      box-shadow: 0 1px 8px rgba(0,0,0,0.06);
+    }
+    .hdr-logo {
+      flex: 3; padding-left: 20px;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 700; font-size: 24px;
+      color: var(--text); letter-spacing: -0.5px;
+    }
+    .hdr-logo em { color: var(--purple); font-style: normal; }
+    .hdr-right {
+      flex: 1; display: flex; align-items: center;
+      justify-content: flex-end; padding-right: 16px;
+    }
+    .hbtn {
+      background: none; border: none;
+      width: 42px; height: 42px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 5px;
+      border-radius: 10px; transition: background 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .hbtn:hover, .hbtn:active { background: #f0f0f0; }
+    .hbtn span {
+      display: block; width: 20px; height: 2px;
+      background: var(--text); border-radius: 2px;
+    }
+
+    /* ── DRAWER ── */
+    .d-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 800; opacity: 0; visibility: hidden;
+      transition: opacity 0.28s, visibility 0.28s;
+    }
+    .d-overlay.open { opacity: 1; visibility: visible; }
+    .drawer {
+      position: fixed; top: 0; right: -105%;
+      width: min(300px, 88vw);
+      height: 100vh; height: 100dvh;
+      background: var(--white);
+      z-index: 801; transition: right 0.28s ease;
+      display: flex; flex-direction: column;
+      overflow-y: auto;
+      box-shadow: -4px 0 24px rgba(0,0,0,0.12);
+    }
+    .drawer.open { right: 0; }
+    .d-head {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .d-head h3 { font-size: 16px; }
+    .d-close {
+      background: none; border: none;
+      font-size: 26px; color: #777; line-height: 1;
+      padding: 4px; border-radius: 6px;
+    }
+    .d-close:hover { color: var(--text); }
+    .d-sec { padding: 14px 18px; border-bottom: 1px solid #f2f2f2; }
+    .d-lbl {
+      font-size: 10px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 1.2px;
+      color: #aaa; margin-bottom: 10px;
+    }
+    .d-search {
+      display: flex; align-items: center; gap: 8px;
+      background: #f7f7f7; border: 1.5px solid var(--border);
+      border-radius: 10px; padding: 10px 12px;
+      transition: border-color 0.2s;
+    }
+    .d-search:focus-within { border-color: var(--purple); }
+    .d-search input {
+      border: none; background: transparent;
+      outline: none; font-size: 14px;
+      color: var(--text); width: 100%;
+    }
+    .cat-list { display: flex; flex-direction: column; gap: 3px; }
+    .cat-btn {
+      background: none; border: none;
+      text-align: left; padding: 10px 12px;
+      border-radius: 9px; font-size: 14px; color: #555;
+      display: flex; align-items: center; gap: 10px;
+      transition: all 0.18s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .cat-btn:hover { background: var(--purple-light); color: var(--purple); }
+    .cat-btn.active { background: var(--purple); color: #fff; font-weight: 600; }
+    .cat-btn .ci { font-size: 17px; width: 22px; text-align: center; }
+    .d-add {
+      margin: 16px 18px 20px;
+      background: var(--text); color: var(--white);
+      border: none; padding: 13px; border-radius: 10px;
+      font-weight: 600; font-size: 14px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: background 0.2s; flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .d-add:hover { background: #000; }
+
+    /* ── CATEGORY PICKER ── */
+    .cpicker {
+      position: fixed; inset: 0;
+      background: var(--white); z-index: 900;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 24px 20px; overflow-y: auto;
+    }
+    .cpicker-logo {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 700; font-size: 30px;
+      color: var(--text); margin-bottom: 6px;
+    }
+    .cpicker-logo em { color: var(--purple); font-style: normal; }
+    .cpicker h2 { font-size: 19px; margin-bottom: 6px; text-align: center; }
+    .cpicker p { color: var(--muted); font-size: 14px; margin-bottom: 28px; text-align: center; }
+    .pgrid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px; width: 100%; max-width: 400px;
+    }
+    .pcard {
+      background: var(--white); border: 2px solid var(--border);
+      border-radius: 14px; padding: 22px 12px;
+      cursor: pointer; text-align: center;
+      display: flex; flex-direction: column;
+      align-items: center; gap: 8px;
+      transition: all 0.18s; user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .pcard:hover, .pcard:active {
+      border-color: var(--purple);
+      background: var(--purple-light);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(91,79,207,0.14);
+    }
+    .pcard .pi { font-size: 30px; }
+    .pcard .pl { font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 13px; color: var(--text); }
+    .pcard.s2 { grid-column: span 2; }
+
+    /* ── PAGE ── */
+    .page {
+      max-width: 1400px; margin: 0 auto;
+      padding: calc(var(--hh) + 16px) 14px 60px;
+    }
+    .sec-head {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px; gap: 10px;
+    }
+    .sec-title {
+      display: flex; align-items: center; gap: 8px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 17px; font-weight: 600;
+    }
+    .cbadge {
+      font-size: 11px; font-weight: 600;
+      background: var(--purple); color: #fff;
+      padding: 3px 10px; border-radius: 20px;
+      font-family: 'Inter', sans-serif;
+    }
+    .cpill {
+      font-size: 12px; font-weight: 500;
+      color: #777; background: var(--white);
+      padding: 5px 12px; border-radius: 20px;
+      border: 1px solid var(--border); white-space: nowrap;
+    }
+
+    /* ── GRID ── */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px; margin-bottom: 40px;
+    }
+    .pcard2 {
+      background: var(--white); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.18s, box-shadow 0.18s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .pcard2:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+    .pcard2:active { transform: translateY(-1px); }
+    .pimg {
+      position: relative; aspect-ratio: 3/4;
+      background: #f0f0f0; overflow: hidden;
+    }
+    .pimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cedit, .cdel {
+      position: absolute; width: 34px; height: 34px;
+      border-radius: 8px; display: flex;
+      align-items: center; justify-content: center;
+      border: none; z-index: 2;
+      opacity: 0; transition: opacity 0.18s, background 0.18s;
+    }
+    .cedit { top: 9px; left: 9px; background: rgba(255,255,255,0.92); color: #333; border: 1px solid #ccc; }
+    .cdel  { top: 9px; right: 9px; background: rgba(255,255,255,0.92); color: var(--red); border: 1px solid var(--red); }
+    .pcard2:hover .cedit, .pcard2:hover .cdel { opacity: 1; }
+    .cedit:hover { background: #333; color: #fff; border-color: #333; }
+    .cdel:hover  { background: var(--red); color: #fff; }
+    @media (hover: none) {
+      .cedit, .cdel { opacity: 1; background: rgba(255,255,255,0.95) !important; }
+    }
+    .pinfo { padding: 10px 11px 13px; }
+    .pinfo .brand { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; color: #bbb; margin-bottom: 3px; }
+    .pinfo .name  { font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 13px; color: var(--text); line-height: 1.35; margin-bottom: 5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .pinfo .price { font-weight: 700; font-size: 13px; color: var(--purple); }
+
+    /* loading / empty */
+    .loading { text-align: center; padding: 60px 20px; color: #aaa; display: none; }
+    .spinner { width: 36px; height: 36px; border: 3px solid #eee; border-top-color: var(--purple); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 14px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .empty { text-align: center; padding: 70px 20px; display: none; }
+    .empty svg { opacity: 0.18; margin: 0 auto 14px; display: block; }
+    .empty h3 { font-size: 16px; color: #666; margin-bottom: 5px; }
+    .empty p  { font-size: 13px; color: #aaa; }
+
+    /* ── PRODUCT SIDEBAR ── */
+    .sb-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      z-index: 600; opacity: 0; visibility: hidden;
+      transition: opacity 0.28s, visibility 0.28s;
+    }
+    .sb-overlay.active { opacity: 1; visibility: visible; }
+    .psb {
+      position: fixed; top: 0; right: -105%;
+      width: min(420px, 100vw);
+      height: 100vh; height: 100dvh;
+      background: var(--white); z-index: 601;
+      transition: right 0.28s ease;
+      display: flex; flex-direction: column;
+      box-shadow: -4px 0 24px rgba(0,0,0,0.12);
+    }
+    .psb.active { right: 0; }
+    .psb-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 17px 20px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .psb-head h3 { font-size: 16px; }
+    .psb-close { background: none; border: none; font-size: 26px; color: #777; line-height: 1; }
+    .psb-close:hover { color: var(--text); }
+    .psb-body { flex: 1; overflow-y: auto; padding: 18px 18px 40px; -webkit-overflow-scrolling: touch; }
+    .psb-img { width: 100%; aspect-ratio: 3/4; background: #f0f0f0; border-radius: 10px; overflow: hidden; margin-bottom: 16px; }
+    .psb-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .sb-brand { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #bbb; margin-bottom: 5px; }
+    .sb-name  { font-family: 'Poppins', sans-serif; font-size: 20px; font-weight: 700; line-height: 1.3; margin-bottom: 7px; }
+    .sb-price { font-size: 22px; font-weight: 700; color: var(--purple); margin-bottom: 18px; }
+    .sb-div   { height: 1px; background: #f0f0f0; margin-bottom: 16px; }
+    .sb-acts  { display: flex; flex-direction: column; gap: 10px; }
+    .btn-buy {
+      background: var(--text); color: #fff; border: none;
+      padding: 15px; border-radius: 10px; font-weight: 600; font-size: 15px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: background 0.2s; -webkit-tap-highlight-color: transparent;
+    }
+    .btn-buy:hover { background: #000; }
+    .btn-rem {
+      background: var(--white); color: var(--red);
+      border: 1.5px solid var(--red); padding: 14px; border-radius: 10px;
+      font-weight: 600; font-size: 14px;
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      transition: all 0.2s; -webkit-tap-highlight-color: transparent;
+    }
+    .btn-rem:hover { background: var(--red); color: #fff; }
+
+    /* ── MODAL (bottom sheet on mobile, card on desktop) ── */
+    .modal {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.55); z-index: 1000;
+      align-items: flex-end; justify-content: center;
+    }
+    @media (min-width: 640px) {
+      .modal { align-items: center; padding: 20px; }
+    }
+    .modal.active { display: flex; }
+    .mbox {
+      background: var(--white);
+      border-radius: 20px 20px 0 0;
+      padding: 8px 18px 36px;
+      width: 100%;
+      max-height: 94vh; max-height: 94dvh;
+      overflow-y: auto; -webkit-overflow-scrolling: touch;
+      animation: sheetUp 0.28s ease;
+    }
+    @media (min-width: 640px) {
+      .mbox { border-radius: 16px; max-width: 540px; padding: 26px 26px 32px; animation: fadeIn 0.22s ease; }
+    }
+    @keyframes sheetUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes fadeIn  { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
+
+    .handle { width: 36px; height: 4px; background: #ddd; border-radius: 3px; margin: 10px auto 16px; }
+    @media (min-width: 640px) { .handle { display: none; } }
+
+    .m-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+    .m-head h2 { font-size: 17px; }
+    .m-close { background: none; border: none; font-size: 26px; color: #888; line-height: 1; }
+    .m-close:hover { color: var(--text); }
+
+    .fg { margin-bottom: 13px; }
+    .fg label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: #666; margin-bottom: 5px; }
+    .fg input, .fg select {
+      width: 100%; padding: 12px 13px;
+      border: 1.5px solid var(--border); border-radius: 10px;
+      background: var(--white); font-size: 15px; color: var(--text);
+      outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+      -webkit-appearance: none; appearance: none;
+    }
+    .fg input:focus, .fg select:focus {
+      border-color: var(--purple);
+      box-shadow: 0 0 0 3px rgba(91,79,207,0.12);
+    }
+
+    .cur-row { display: grid; grid-template-columns: 145px 1fr; gap: 10px; margin-bottom: 13px; }
+    .cur-row .fg { margin-bottom: 0; }
+
+    .btn-sub {
+      width: 100%; padding: 15px;
+      background: var(--purple); color: #fff;
+      border: none; border-radius: 12px;
+      font-weight: 700; font-size: 15px;
+      transition: background 0.2s, transform 0.15s;
+      margin-top: 6px; -webkit-tap-highlight-color: transparent;
+    }
+    .btn-sub:hover { background: var(--purple-dark); }
+    .btn-sub:active { transform: scale(0.98); }
+    .btn-sub:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* ── NOTIFICATION ── */
+    .notif {
+      position: fixed; bottom: 20px; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #1a1a1a; color: #fff;
+      padding: 12px 20px; border-radius: 50px;
+      font-size: 13px; font-weight: 500;
+      z-index: 9999; white-space: nowrap;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+      transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s;
+      opacity: 0; display: flex; align-items: center; gap: 8px;
+    }
+    .notif.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    .notif.success .ndot { background: var(--green); }
+    .notif.error   .ndot { background: var(--red); }
+    .ndot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 1100px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 700px)  { .grid { grid-template-columns: repeat(2, 1fr); gap: 10px; } }
+    @media (max-width: 380px)  { .grid { gap: 8px; } .pinfo { padding: 9px 9px 11px; } }
+
+    html, body { max-width: 100%; overflow-x: hidden; }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hdr-logo">Buy<em>Later</em></div>
+  <div class="hdr-right">
+    <button class="hbtn" onclick="openDrawer()" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<!-- DRAWER -->
+<div class="d-overlay" id="dOverlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="d-head">
+    <h3>Menu</h3>
+    <button class="d-close" onclick="closeDrawer()">×</button>
+  </div>
+  <div class="d-sec">
+    <div class="d-lbl">Search</div>
+    <div class="d-search">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2.5" flex-shrink="0">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+      </svg>
+      <input type="text" id="searchInput" placeholder="Search products…">
+    </div>
+  </div>
+  <div class="d-sec">
+    <div class="d-lbl">Category</div>
+    <div class="cat-list">
+      <button class="cat-btn" data-cat="Electronics" onclick="switchCat('Electronics')"><span class="ci">📱</span>Electronics</button>
+      <button class="cat-btn" data-cat="Clothing"    onclick="switchCat('Clothing')">   <span class="ci">👕</span>Clothing</button>
+      <button class="cat-btn" data-cat="Footwear"    onclick="switchCat('Footwear')">   <span class="ci">👟</span>Footwear</button>
+      <button class="cat-btn" data-cat="Accessories" onclick="switchCat('Accessories')"><span class="ci">⌚</span>Accessories</button>
+      <button class="cat-btn" data-cat="Others"      onclick="switchCat('Others')">     <span class="ci">📦</span>Others</button>
+    </div>
+  </div>
+  <button class="d-add" onclick="closeDrawer();openModal();">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14m-7-7h14"/></svg>
+    Add Product
+  </button>
+</div>
+
+<!-- CATEGORY PICKER -->
+<div class="cpicker" id="cpicker">
+  <div class="cpicker-logo">Buy<em>Later</em></div>
+  <h2>What are you saving today?</h2>
+  <p>Pick a category to get started</p>
+  <div class="pgrid">
+    <div class="pcard" onclick="selectCat('Electronics')"><span class="pi">📱</span><span class="pl">Electronics</span></div>
+    <div class="pcard" onclick="selectCat('Clothing')"   ><span class="pi">👕</span><span class="pl">Clothing</span></div>
+    <div class="pcard" onclick="selectCat('Footwear')"   ><span class="pi">👟</span><span class="pl">Footwear</span></div>
+    <div class="pcard" onclick="selectCat('Accessories')"><span class="pi">⌚</span><span class="pl">Accessories</span></div>
+    <div class="pcard s2" onclick="selectCat('Others')"><span class="pi">📦</span><span class="pl">Others</span></div>
+  </div>
+</div>
+
+<!-- MAIN PAGE -->
+<div class="page">
+  <div class="sec-head">
+    <div class="sec-title">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="#5b4fcf">
+        <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+      </svg>
+      Wishlist <span class="cbadge" id="catBadge">—</span>
+    </div>
+    <span class="cpill" id="countPill">0 items</span>
+  </div>
+
+  <div class="loading" id="loadingEl"><div class="spinner"></div><p>Loading…</p></div>
+  <div class="grid"    id="gridEl"></div>
+  <div class="empty"   id="emptyEl">
+    <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.5">
+      <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+    </svg>
+    <h3>Nothing saved here yet</h3>
+    <p>Tap ☰ → Add Product to start</p>
+  </div>
+</div>
+
+<!-- PRODUCT SIDEBAR -->
+<div class="sb-overlay" id="sbOverlay" onclick="closeSidebar()"></div>
+<div class="psb" id="psb">
+  <div class="psb-head">
+    <h3>Product Details</h3>
+    <button class="psb-close" onclick="closeSidebar()">×</button>
+  </div>
+  <div class="psb-body">
+    <div class="psb-img"><img id="sbImg" src="" alt=""></div>
+    <p class="sb-brand" id="sbBrand"></p>
+    <h2 class="sb-name"  id="sbName"></h2>
+    <p class="sb-price"  id="sbPrice"></p>
+    <div class="sb-div"></div>
+    <div class="sb-acts">
+      <button class="btn-buy" id="sbBuy">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+        </svg>
+        Buy Now
+      </button>
+      <button class="btn-rem" id="sbDel">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6m3 0V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+        </svg>
+        Remove from Wishlist
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD / EDIT MODAL -->
+<div class="modal" id="modal">
+  <div class="mbox">
+    <div class="handle"></div>
+    <div class="m-head">
+      <h2 id="mTitle">Add Product</h2>
+      <button class="m-close" onclick="closeModal()">×</button>
+    </div>
+    <form id="pForm" onsubmit="handleSubmit(event)">
+      <input type="hidden" id="editIdx">
+
+      <div class="fg">
+        <label>Category *</label>
+        <select id="fCat" required>
+          <option value="">Select…</option>
+          <option value="Electronics">📱 Electronics</option>
+          <option value="Clothing">👕 Clothing</option>
+          <option value="Footwear">👟 Footwear</option>
+          <option value="Accessories">⌚ Accessories</option>
+          <option value="Others">📦 Others</option>
+        </select>
+      </div>
+
+      <div class="fg">
+        <label>Product Title *</label>
+        <input type="text" id="fTitle" required placeholder="e.g. Nike Air Max 270">
+      </div>
+
+      <!-- Currency + Amount side by side -->
+      <div class="cur-row">
+        <div class="fg">
+          <label>Currency</label>
+          <select id="fCurrency">
+            <option value="">No price</option>
+            <optgroup label="Popular">
+              <option value="₹">₹ Indian Rupee</option>
+              <option value="$">$ US Dollar</option>
+              <option value="€">€ Euro</option>
+              <option value="£">£ British Pound</option>
+              <option value="¥">¥ Japanese Yen</option>
+              <option value="¥">¥ Chinese Yuan</option>
+              <option value="₩">₩ Korean Won</option>
+              <option value="A$">A$ Australian Dollar</option>
+              <option value="C$">C$ Canadian Dollar</option>
+            </optgroup>
+            <optgroup label="More">
+              <option value="AED">AED UAE Dirham</option>
+              <option value="SAR">SAR Saudi Riyal</option>
+              <option value="SGD">SGD Singapore Dollar</option>
+              <option value="MYR">MYR Malaysian Ringgit</option>
+              <option value="฿">฿ Thai Baht</option>
+              <option value="IDR">IDR Indonesian Rupiah</option>
+              <option value="PKR">PKR Pakistani Rupee</option>
+              <option value="৳">৳ Bangladeshi Taka</option>
+              <option value="NPR">NPR Nepali Rupee</option>
+              <option value="CHF">CHF Swiss Franc</option>
+              <option value="SEK">SEK Swedish Krona</option>
+              <option value="NOK">NOK Norwegian Krone</option>
+              <option value="DKK">DKK Danish Krone</option>
+              <option value="R$">R$ Brazilian Real</option>
+              <option value="MX$">MX$ Mexican Peso</option>
+              <option value="ZAR">ZAR South African Rand</option>
+              <option value="₽">₽ Russian Ruble</option>
+              <option value="₺">₺ Turkish Lira</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="fg">
+          <label>Amount</label>
+          <input type="text" id="fAmount" placeholder="e.g. 3999" inputmode="decimal">
+        </div>
+      </div>
+
+      <div class="fg">
+        <label>Image URL *</label>
+        <input type="url" id="fImg" required placeholder="https://…/image.jpg">
+      </div>
+
+      <div class="fg">
+        <label>Product URL *</label>
+        <input type="url" id="fUrl" required placeholder="https://…/product">
+      </div>
+
+      <div class="fg">
+        <label>Brand</label>
+        <input type="text" id="fBrand" placeholder="e.g. Nike, Samsung">
+      </div>
+
+      <button type="submit" class="btn-sub" id="subBtn">Add to Wishlist</button>
+    </form>
+  </div>
+</div>
+
+<!-- NOTIFICATION -->
+<div class="notif" id="notif">
+  <span class="ndot"></span>
+  <span id="notifMsg"></span>
+</div>
+
+<script>
+  const API_URL = 'https://script.google.com/macros/s/AKfycbyQak8ae-Bcp9YAnL5jkiEAhOhTUAiEk7Micu0W-RJDSCHnPqgx3FKlBoEHrE0DCnN6/exec';
+
+  let allProducts = [], filteredProducts = [];
+  let currentProduct = null, isEdit = false, activeCat = null;
+
+  window.onload = () => document.getElementById('cpicker').style.display = 'flex';
+
+  /* ── CATEGORY PICKER ── */
+  function selectCat(cat) {
+    activeCat = cat;
+    document.getElementById('cpicker').style.display = 'none';
+    document.getElementById('catBadge').textContent = cat;
+    document.getElementById('fCat').value = cat;
+    setActiveCatBtn(cat);
+    loadProducts();
+  }
+
+  function switchCat(cat) {
+    activeCat = cat;
+    document.getElementById('catBadge').textContent = cat;
+    document.getElementById('fCat').value = cat;
+    setActiveCatBtn(cat);
+    closeDrawer();
+    filterAndRender();
+  }
+
+  function setActiveCatBtn(cat) {
+    document.querySelectorAll('.cat-btn').forEach(b =>
+      b.classList.toggle('active', b.dataset.cat === cat));
+  }
+
+  /* ── DRAWER ── */
+  function openDrawer()  { document.getElementById('drawer').classList.add('open'); document.getElementById('dOverlay').classList.add('open'); document.body.style.overflow = 'hidden'; }
+  function closeDrawer() { document.getElementById('drawer').classList.remove('open'); document.getElementById('dOverlay').classList.remove('open'); document.body.style.overflow = ''; }
+
+  /* ── LOAD ── */
+  async function loadProducts() {
+    const loading = document.getElementById('loadingEl');
+    loading.style.display = 'block';
+    document.getElementById('gridEl').innerHTML = '';
+    document.getElementById('emptyEl').style.display = 'none';
+    try {
+      const r = await (await fetch(API_URL)).json();
+      if (r.success) { allProducts = r.data; filterAndRender(); }
+      else showNotif('Error: ' + r.message, 'error');
+    } catch { showNotif('Failed to load. Check connection.', 'error'); }
+    finally { loading.style.display = 'none'; }
+  }
+
+  /* ── FILTER + RENDER ── */
+  function filterAndRender() {
+    const term = document.getElementById('searchInput').value.toLowerCase().trim();
+    filteredProducts = allProducts.filter(p => {
+      const cm = !activeCat || (p.category || 'Others') === activeCat;
+      const sm = !term || p.title.toLowerCase().includes(term) || (p.brand && p.brand.toLowerCase().includes(term));
+      return cm && sm;
+    });
+    renderGrid(filteredProducts);
+  }
+
+  document.getElementById('searchInput').addEventListener('input', filterAndRender);
+
+  function fmtPrice(cur, amt) {
+    if (!amt) return '';
+    if (!cur) return amt;
+    const before = ['₹','$','€','£','¥','₩','A$','C$','R$','MX$','฿','₽','₺','৳'];
+    return before.includes(cur) ? `${cur}${amt}` : `${amt} ${cur}`;
+  }
+
+  function renderGrid(products) {
+    const grid  = document.getElementById('gridEl');
+    const empty = document.getElementById('emptyEl');
+    const pill  = document.getElementById('countPill');
+
+    if (!products.length) {
+      grid.innerHTML = '';
+      empty.style.display = 'block';
+      pill.textContent = '0 items';
+      return;
+    }
+    empty.style.display = 'none';
+    pill.textContent = `${products.length} item${products.length !== 1 ? 's' : ''}`;
+
+    grid.innerHTML = products.map((p, i) => {
+      const ps = fmtPrice(p.currency, p.amount);
+      return `
+      <div class="pcard2" onclick="openSidebar(${i})">
+        <div class="pimg">
+          <img src="${p.imageUrl}" alt="${p.title}" onerror="this.src='https://placehold.co/300x400?text=No+Image'">
+          <button class="cedit" onclick="event.stopPropagation();editProd(${i})" title="Edit">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+            </svg>
+          </button>
+          <button class="cdel" onclick="event.stopPropagation();deleteProd(${p.index})" title="Delete">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6m3 0V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+            </svg>
+          </button>
+        </div>
+        <div class="pinfo">
+          ${p.brand ? `<p class="brand">${p.brand}</p>` : ''}
+          <p class="name">${p.title}</p>
+          ${ps ? `<p class="price">${ps}</p>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  /* ── SIDEBAR ── */
+  function openSidebar(i) {
+    currentProduct = filteredProducts[i];
+    const p = currentProduct;
+    document.getElementById('sbImg').src   = p.imageUrl;
+    document.getElementById('sbImg').alt   = p.title;
+    document.getElementById('sbName').textContent  = p.title;
+    document.getElementById('sbPrice').textContent = fmtPrice(p.currency, p.amount) || 'Price not listed';
+    const b = document.getElementById('sbBrand');
+    b.textContent = p.brand || ''; b.style.display = p.brand ? 'block' : 'none';
+    document.getElementById('sbBuy').onclick = () => p.productUrl && window.open(p.productUrl, '_blank');
+    document.getElementById('sbDel').onclick = () => { closeSidebar(); deleteProd(p.index); };
+    document.getElementById('psb').classList.add('active');
+    document.getElementById('sbOverlay').classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeSidebar() {
+    document.getElementById('psb').classList.remove('active');
+    document.getElementById('sbOverlay').classList.remove('active');
+    document.body.style.overflow = '';
+    currentProduct = null;
+  }
+
+  /* ── MODAL ── */
+  function openModal() {
+    isEdit = false;
+    document.getElementById('mTitle').textContent  = 'Add Product';
+    document.getElementById('subBtn').textContent  = 'Add to Wishlist';
+    document.getElementById('editIdx').value = '';
+    document.getElementById('pForm').reset();
+    if (activeCat) document.getElementById('fCat').value = activeCat;
+    document.getElementById('modal').classList.add('active');
+  }
+
+  function editProd(i) {
+    isEdit = true;
+    const p = filteredProducts[i];
+    document.getElementById('mTitle').textContent  = 'Edit Product';
+    document.getElementById('subBtn').textContent  = 'Update Product';
+    document.getElementById('editIdx').value       = p.index;
+    document.getElementById('fCat').value          = p.category || 'Others';
+    document.getElementById('fTitle').value        = p.title;
+    document.getElementById('fCurrency').value     = p.currency || '';
+    document.getElementById('fAmount').value       = p.amount   || '';
+    document.getElementById('fImg').value          = p.imageUrl;
+    document.getElementById('fUrl').value          = p.productUrl;
+    document.getElementById('fBrand').value        = p.brand || '';
+    document.getElementById('modal').classList.add('active');
+  }
+
+  function closeModal() {
+    document.getElementById('modal').classList.remove('active');
+    document.getElementById('pForm').reset();
+    isEdit = false;
+  }
+
+  document.getElementById('modal').addEventListener('click', e => {
+    if (e.target === document.getElementById('modal')) closeModal();
+  });
+
+  /* ── SUBMIT ── */
+  async function handleSubmit(e) {
+    e.preventDefault();
+    const btn = document.getElementById('subBtn');
+    const authCode = prompt("Enter Authorization Code");
+    if (!authCode) return;
+    btn.disabled = true;
+    btn.textContent = isEdit ? 'Updating…' : 'Adding…';
+    const enc = v => encodeURIComponent(v);
+    const qs = `category=${enc(document.getElementById('fCat').value)}&title=${enc(document.getElementById('fTitle').value)}&currency=${enc(document.getElementById('fCurrency').value)}&amount=${enc(document.getElementById('fAmount').value)}&imageUrl=${enc(document.getElementById('fImg').value)}&productUrl=${enc(document.getElementById('fUrl').value)}&brand=${enc(document.getElementById('fBrand').value)}`;
+    const url = isEdit
+      ? `${API_URL}?action=update&index=${document.getElementById('editIdx').value}&authCode=${encodeURIComponent(authCode)}&${qs}`
+      : `${API_URL}?action=add&authCode=${encodeURIComponent(authCode)}&${qs}`;
+    try {
+      const r = await (await fetch(url)).json();
+      if (r.success) { showNotif(isEdit ? '✓ Updated' : '✓ Added', 'success'); closeModal(); loadProducts(); }
+      else showNotif('Error: ' + r.message, 'error');
+    } catch { showNotif('Request failed.', 'error'); }
+    finally { btn.disabled = false; btn.textContent = isEdit ? 'Update Product' : 'Add to Wishlist'; }
+  }
+
+  /* ── DELETE ── */
+  async function deleteProd(index) {
+    const authCode = prompt("Enter Authorization Code");
+    if (!authCode) return;
+    try {
+      const r = await (await fetch(
+    `${API_URL}?action=delete&index=${index}&authCode=${encodeURIComponent(authCode)}`
+    )).json();
+      if (r.success) { showNotif('✓ Removed', 'success'); loadProducts(); }
+      else showNotif('Error: ' + r.message, 'error');
+    } catch { showNotif('Delete failed.', 'error'); }
+  }
+
+  /* ── NOTIFICATION ── */
+  let ntTimer;
+  function showNotif(msg, type = 'success') {
+    const el = document.getElementById('notif');
+    document.getElementById('notifMsg').textContent = msg;
+    el.className = `notif ${type} show`;
+    clearTimeout(ntTimer);
+    ntTimer = setTimeout(() => el.classList.remove('show'), 3000);
+  }
+</script>
+</body>
+</html>
